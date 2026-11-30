@@ -376,6 +376,18 @@
       }
     }
 
+    /* 上一小節最後一個音是搥弦、勾弦或滑音，目標在這一小節：弧線從小節線接進來 */
+    var prev = b > 0 ? song.bars[b - 1] : null;
+    if (prev) for (s = 0; s < 6; s++) {
+      var pc, pq = null, fc;
+      for (pc = prev.n - 1; pc >= 0 && !(pq = cellOf(prev, pc, s)); pc--) {}
+      if (!pq || !pq.m || pq.m === '~') continue;
+      for (fc = 0; fc < n && !cellOf(bar, fc, s); fc++) {}
+      if (fc >= n) continue;
+      if (pq.m === '/') h += '<line class="arc" x1="' + (x0 + 1) + '" y1="' + (Y(s) + 2) + '" x2="' + (X(fc) - 7) + '" y2="' + (Y(s) - 4) + '"/>';
+      else h += arc(x0 + 1, X(fc) - 3, Y(s) - 8.5);
+    }
+
     /* 琶音：和弦左邊一條波浪線 */
     Object.keys(r).forEach(function (key) {
       var c = Number(key); if (c >= n) return;
@@ -446,7 +458,7 @@
     if (v) bar.c[k] = v; else delete bar.c[k];
     song.at = Date.now(); save();
     var col = colEl(sel.b, sel.col); if (col) col.children[sel.s].innerHTML = cellHtml(v);
-    drawBar(sel.b);
+    drawBar(sel.b); if (sel.b + 1 < song.bars.length) drawBar(sel.b + 1);   /* 下一小節可能有從這裡接過去的弧線 */
   }
   var fing = false;
   function setFing(on) { fing = on; document.body.classList.toggle('fing', on); var t = $('tools').querySelector('[data-t="fing"]'); t.setAttribute('aria-pressed', on ? 'true' : 'false'); requestAnimationFrame(function () { document.documentElement.style.setProperty('--pad-h', $('pad').offsetHeight + 'px'); }); }
