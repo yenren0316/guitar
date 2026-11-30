@@ -46,6 +46,25 @@
     background:linear-gradient(var(--line-strong),var(--line-strong)) 0 50%/100% 1px no-repeat}
   .tg{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--rh)/2 - .5px),var(--line-strong) calc(var(--rh)/2 - .5px),var(--line-strong) calc(var(--rh)/2 + .5px),transparent calc(var(--rh)/2 + .5px),transparent var(--rh))}
   .bars{--rh:26px}
+  /* 一列幾小節（data-per）。小節之間不留空隙，共用小節線，像一般的譜 */
+  .bars[data-per="2"] .bar-b{flex-basis:50%}
+  .bars[data-per="4"] .bar-b{flex-basis:25%}
+  .bars[data-per="2"]{--rh:21px}
+  .bars[data-per="4"]{--rh:16px}
+  .bars[data-per="2"] .cell{font-size:13px}
+  .bars[data-per="4"] .cell{font-size:10.5px;letter-spacing:-.05em}
+  .bars[data-per="2"] .cell span,.bars[data-per="4"] .cell span{padding:0 1px}
+  .bars[data-per="4"] .cell i{font-size:8px;margin-left:0}
+  .bars:not([data-per="1"]) .bar-b .tag{white-space:nowrap;z-index:1}
+  .bars:not([data-per="1"]){gap:10px 0}
+  @media (max-width:899px){
+    /* 手機很窄：十六分音符的小節佔兩格寬，不然數字會疊在一起 */
+    .bars[data-per="4"] .bar-b.n16{flex-basis:50%}
+    .bars[data-per="2"] .bar-b.n16{flex-basis:100%}
+    body.editing #per{display:none}
+  }
+  #per button{padding:0 11px;height:36px;min-width:36px;font-size:13px}
+  .shead{align-items:center}
   .col{display:grid;grid-template-rows:repeat(6,var(--rh));min-width:0;border-radius:6px;transition:background-color .1s ease}
   .col.beat{box-shadow:inset 1px 0 0 var(--line-soft)}
   .col.now{background:rgba(224,86,58,.3)}
@@ -91,8 +110,11 @@
   .play-only{align-items:center;gap:10px}
   .play-only .bpm{margin-left:auto}
   @media (min-width:900px){
-    .bar-b{flex-basis:50%;padding-right:18px}
     .bars{--rh:28px}
+    .bars[data-per="2"]{--rh:26px}
+    .bars[data-per="4"]{--rh:22px}
+    .bars[data-per="2"] .cell{font-size:15px}
+    .bars[data-per="4"] .cell{font-size:13.5px;letter-spacing:-.03em}
     .pad{position:sticky;bottom:16px;border:1px solid var(--line);border-radius:var(--r);margin-top:22px}
     body{padding-bottom:40px}
   }
@@ -127,6 +149,7 @@
   <section class="view" id="v-song" hidden>
     <div class="shead">
       <div style="flex:1;min-width:0" id="title-box"></div>
+      <div class="seg" id="per" role="group" aria-label="一列幾小節"><button type="button" data-per="1">1</button><button type="button" data-per="2">2</button><button type="button" data-per="4">4</button></div>
       <button class="btn" id="mode" type="button" aria-pressed="false">編輯</button>
     </div>
     <div class="card io" id="paste-box" hidden>
@@ -247,8 +270,24 @@
     sel = { b: 0, col: 0, s: 0 };
     setEditing(!!startEditing); setBpm(song.bpm); paint();
   }
+  /* 一列幾小節：存在這台裝置。手機上編輯時格子要夠大才點得到，所以一律一列一小節 */
+  var UI_KEY = 'guitar:songs-ui', narrow = window.matchMedia ? window.matchMedia('(max-width:899px)') : { matches: false };
+  var per = narrow.matches ? 2 : 4;
+  try { var u = JSON.parse(localStorage.getItem(UI_KEY) || '{}'); if (u.per === 1 || u.per === 2 || u.per === 4) per = u.per; } catch (e) {}
+  function applyPer() {
+    $('bars').dataset.per = editing && narrow.matches ? 1 : per;
+    Array.prototype.forEach.call($('per').children, function (b) { b.setAttribute('aria-pressed', Number(b.dataset.per) === per ? 'true' : 'false'); });
+    if (song && $('bars').firstChild) drawAll();
+  }
+  $('per').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    per = Number(b.dataset.per);
+    try { localStorage.setItem(UI_KEY, JSON.stringify({ per: per })); } catch (x) {}
+    applyPer();
+    var col = colEl(sel.b, 0); if (col) col.scrollIntoView({ block: 'center' });
+  });
   function setEditing(on) {
-    editing = on; stop(); if (!on && fing) setFing(false); if (!on) $('paste-box').hidden = true;
+    editing = on; stop(); if (!on && fing) setFing(false); if (!on) $('paste-box').hidden = true; applyPer();
     document.body.classList.toggle('editing', on);
     $('mode').textContent = on ? '完成' : '編輯'; $('mode').setAttribute('aria-pressed', on ? 'true' : 'false');
     if (song) paintTitle();
@@ -299,10 +338,12 @@
     var el = $('bars').querySelector('.bar-b[data-b="' + b + '"]'); if (!el) return;
     var bar = song.bars[b], tg = el.querySelector('.tg'), n = bar.n, f = bar.f || {}, r = bar.r || {};
     var stack = 0; Object.keys(f).forEach(function (k) { stack = Math.max(stack, f[k].length); });
-    el.querySelector('.under').style.height = (24 + stack * 15) + 'px';
     var W = tg.clientWidth, cw = W / n, rh = tg.clientHeight / 6, x0 = tg.offsetLeft + tg.clientLeft, y0 = tg.offsetTop, bot = y0 + 6 * rh;
     function X(c) { return x0 + (c + 0.5) * cw; }
     function Y(s) { return y0 + (s + 0.5) * rh; }
+    /* 格子窄的時候（一列放很多小節），指法圈和標示跟著縮小 */
+    var z = Math.max(0.62, Math.min(1, cw / 20)), fr = 6.3 * z, fstep = fr * 2 + 2.4;
+    el.querySelector('.under').style.height = Math.round(24 + stack * fstep + (stack ? 4 : 0)) + 'px';
     var h = '', c, s, on = [];
     for (c = 0; c < n; c++) { var any = false; for (s = 0; s < 6; s++) if (cellOf(bar, c, s)) any = true; on.push(any); }
 
@@ -331,7 +372,7 @@
         for (c2 = c + 1; c2 < n && !cellOf(bar, c2, s); c2++) {}
         var xb = c2 < n ? X(c2) : x0 + W;
         if (q.m === '/') h += '<line class="arc" x1="' + (X(c) + 7) + '" y1="' + (Y(s) + 4) + '" x2="' + (xb - 7) + '" y2="' + (Y(s) - 4) + '"/>';
-        else { h += arc(X(c) + 3, xb - 3, y); h += '<text class="lb" x="' + ((X(c) + xb) / 2) + '" y="' + (y0 - 5) + '">' + (q.m === 'h' ? 'H' : 'Po') + '</text>'; }
+        else { h += arc(X(c) + 3, xb - 3, y); h += '<text class="lb" style="font-size:' + (10.5 * Math.max(0.8, z)) + 'px" x="' + ((X(c) + xb) / 2) + '" y="' + (y0 - 5) + '">' + (q.m === 'h' ? 'H' : 'Po') + '</text>'; }
       }
     }
 
@@ -342,15 +383,15 @@
       var lo = mem[0], hi = mem[mem.length - 1];
       var x = X(c) - Math.min(cw * 0.42, 13), ya = Y(lo) - 7, yb = Y(hi) + 7, d = 'M' + x + ' ' + ya, up = true;
       for (var yy = ya; yy < yb; yy += 5) { d += 'q' + (up ? 3 : -3) + ' 2.5 0 5'; up = !up; }
-      h += '<path class="arc" d="' + d + '"/><text class="lb" x="' + x + '" y="' + (y0 - 5) + '">R</text>';
+      h += '<path class="arc" d="' + d + '"/><text class="lb" style="font-size:' + (10.5 * Math.max(0.8, z)) + 'px" x="' + x + '" y="' + (y0 - 5) + '">R</text>';
     });
 
     /* 指法圈 */
     Object.keys(f).forEach(function (key) {
       var c = Number(key); if (c >= n) return;
       f[key].split('').forEach(function (ch, i) {
-        var cy = bot + 32 + i * 15;
-        h += '<circle class="fc" cx="' + X(c) + '" cy="' + cy + '" r="6.3"/><text class="ft" x="' + X(c) + '" y="' + (cy + 0.5) + '">' + ch + '</text>';
+        var cy = bot + 25 + fr + i * fstep;
+        h += '<circle class="fc" cx="' + X(c) + '" cy="' + cy + '" r="' + fr + '"/><text class="ft" style="font-size:' + (9.5 * z) + 'px" x="' + X(c) + '" y="' + (cy + 0.5) + '">' + ch + '</text>';
       });
     });
 
@@ -369,7 +410,7 @@
     ov.innerHTML = h;
   }
   var rsz = 0;
-  window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(function () { if (song) drawAll(); }, 150); });
+  window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(function () { if (song) applyPer(); }, 150); });
   function colEl(b, c) { return $('bars').querySelector('.bar-b[data-b="' + b + '"] .col[data-c="' + c + '"]'); }
   function select(b, c, s, scroll) {
     sel = { b: b, col: c, s: s };
