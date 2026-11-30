@@ -578,10 +578,11 @@
   }
   $('play').addEventListener('click', function () {
     if (pl.on) { stop(); return; }
-    pl.on = true; pl.b = sel.b; pl.c = 0; pl.at = performance.now(); pl.done = {}; pl.second = false;
+    pl.on = true; pl.b = sel.b; pl.c = 0; pl.done = {}; pl.second = false;
     $('play').setAttribute('aria-pressed', 'true'); $('play').querySelector('path').setAttribute('d', 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z');
     if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { if (pl.on) lock = l; else l.release(); }, function () {});
-    step();
+    /* 等聲音真的開始跑再播第一格，不然手機上第一個音會被吃掉 */
+    Guitar.sound.ready().then(function () { if (!pl.on) return; pl.at = performance.now(); step(); });
   });
   $('dn').addEventListener('click', function () { setBpm(song.bpm - 4); });
   $('up').addEventListener('click', function () { setBpm(song.bpm + 4); });
