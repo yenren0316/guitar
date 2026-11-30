@@ -13,7 +13,7 @@ kit/trip-kit.js             勾選、私人欄位（筆記）、「這支手機�
 lib/engine.js               共用引擎：樂理計算、指板圖、撥弦和伴奏、節拍器、示範、計時（用法寫在檔案開頭）
 lib/notebook.css            共用樣式
 improv-28/index.html        練習頁：C 大調即興 28 天。內容在 script 最上面的 DAYS
-songs/index.html            演奏曲：使用者自己打六線譜的工具（曲目列表、編輯、播放）
+songs/index.html            只剩轉址：打譜工具已經搬到獨立的 repo（yenren0316/tab，網址 /tab/），這一頁把舊網址和舊的分享連結帶過去
 ```
 
 `sw.js` 和 `kit/trip-kit.js` 是從使用者的旅行行程 repo 複製過來的，之後兩邊各自維護。
@@ -22,8 +22,8 @@ songs/index.html            演奏曲：使用者自己打六線譜的工具（�
 
 1. **頁面上不可以有任何個人資訊**：真實姓名、電話、email、住址、個人照片等。repo 是公開的。
 2. **`data-todo` 和 `data-private` 的 id 一旦用了就不要改。** 手機上的勾選和筆記是用 id 對應的，改了 id 等於清掉使用者的資料。項目文字可以改。
-3. **手機資料的 key 不要改**：kit 的 `trip-kit:guitar`（所有頁面的 kit script 都加 `data-slug="guitar"`，整本筆記本共用一份資料和一份備份）、引擎的 `guitar:ui`、演奏曲的 `guitar:songs`。
-4. **演奏曲的譜不進 repo。** `songs/` 只是打譜工具，譜由使用者自己在手機上輸入，存在 localStorage 的 `guitar:songs`（不是 kit 的資料，有自己的備份和還原）。使用者手上的譜多半是出版品，不要把任何曲子的譜寫進頁面、範例資料或 commit，也不要代為把譜的照片轉成資料；使用者要求時說明原因，請他用工具自己輸入。`guitar:songs` 的資料格式（寫在 `songs/index.html` 的 script 開頭）改了要能讀舊資料。使用者會把譜存成檔案或分享連結（`#song=…`，譜壓縮後放在網址的 `#` 後面）搬到別的裝置，這些檔案和連結會留在他手上很久，所以匯入這一段也要一直能讀舊格式。
+3. **手機資料的 key 不要改**：kit 的 `trip-kit:guitar`（所有頁面的 kit script 都加 `data-slug="guitar"`，整本筆記本共用一份資料和一份備份）、引擎的 `guitar:ui`。`guitar:songs` 是打譜工具搬走前存譜的地方，新工具第一次打開時會從這裡帶過去，不要清掉它。
+4. **演奏曲的譜不進 repo。** 打譜工具已經搬到 `yenren0316/tab`，譜由使用者自己在裝置上輸入。使用者手上的譜多半是出版品，不要把任何曲子的譜寫進頁面、範例資料或 commit，也不要代為把譜的照片或文字轉成資料。`songs/index.html` 的轉址不要刪：使用者手上可能還有舊的分享連結（`…/guitar/songs/#song=…`）；主畫面 App 裡如果還有譜，那一頁會先讓他存成檔案。
 
 ## 加新的練習
 
