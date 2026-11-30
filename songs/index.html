@@ -129,6 +129,12 @@
       <div style="flex:1;min-width:0" id="title-box"></div>
       <button class="btn" id="mode" type="button" aria-pressed="false">編輯</button>
     </div>
+    <div class="card io" id="paste-box" hidden>
+      把文字六線譜貼在這裡。六條弦各一行（e B G D A E 開頭、用 | 分小節），下面一行寫拍子（1 & 2 & 3 & 4 &）。
+      上面可以加一行 R 標琶音；括號的數字是連音；x 是悶音；數字後面接 h、p、/ 是搥弦、勾弦、滑音。
+      <textarea id="paste-text" style="min-height:170px;white-space:pre;overflow:auto" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="rowb" style="margin-top:8px"><button class="btn solid" id="paste-go" type="button">加到這首的最後面</button><button class="btn" id="paste-x" type="button">取消</button><span class="msg" id="paste-msg"></span></div>
+    </div>
     <div class="bars" id="bars"></div>
 
     <div class="pad" id="pad">
@@ -153,6 +159,7 @@
             <button class="chip" type="button" data-t="volta">1. / 2. 房</button>
             <button class="chip" type="button" data-t="clr">清空這小節</button>
             <button class="chip" type="button" data-t="del">刪除這小節</button>
+            <button class="chip" type="button" data-t="paste">貼上文字譜</button>
             <button class="chip" type="button" data-t="rm">刪除整首</button>
           </div>
           <div class="keys" id="fkeys">
@@ -241,7 +248,7 @@
     setEditing(!!startEditing); setBpm(song.bpm); paint();
   }
   function setEditing(on) {
-    editing = on; stop(); if (!on && fing) setFing(false);
+    editing = on; stop(); if (!on && fing) setFing(false); if (!on) $('paste-box').hidden = true;
     document.body.classList.toggle('editing', on);
     $('mode').textContent = on ? '完成' : '編輯'; $('mode').setAttribute('aria-pressed', on ? 'true' : 'false');
     if (song) paintTitle();
@@ -439,6 +446,7 @@
     var t = e.target.closest('.chip'); if (!t) return;
     var b = sel.b, bar = song.bars[b], k = t.dataset.t;
     if (k === 'fing') { setFing(!fing); return; }
+    if (k === 'paste') { $('paste-box').hidden = !$('paste-box').hidden; if (!$('paste-box').hidden) { $('paste-box').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('paste-text').focus(); } return; }
     if (k === 'roll') { var rr = bar.r || (bar.r = {}); if (rr[sel.col]) delete rr[sel.col]; else rr[sel.col] = 1; song.at = Date.now(); save(); drawBar(b); return; }
     if (k === 'rs' || k === 're') { bar[k] = !bar[k]; song.at = Date.now(); save(); drawBar(b); return; }
     if (k === 'volta') { bar.v = !bar.v ? '1.' : bar.v === '1.' ? '2.' : ''; song.at = Date.now(); save(); drawBar(b); return; }
@@ -472,6 +480,64 @@
     song.at = Date.now(); save(); paint();
     var col = colEl(sel.b, sel.col); if (col) col.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
+
+  /* ---------- 貼上文字譜 ----------
+     讀使用者自己打的文字六線譜，轉成小節。一組譜是連續六行弦（e B G D A E），用 | 分小節。
+     每個音落在第幾格，看它下面那行拍子（1 & 2 & … 或 1 e & a …）裡最近的那個記號；沒有拍子行就照小節寬度平均分。 */
+  function parseText(text) {
+    var lines = text.replace(/\t/g, '    ').replace(/\u3000/g, ' ').split(/\r?\n/), out = [], i = 0;
+    function isStr(l) { return /^\s*[A-Ga-g]?\s*\|.*-/.test(l || ''); }
+    while (i < lines.length) {
+      if (!isStr(lines[i])) { i++; continue; }
+      var rows = []; while (i < lines.length && isStr(lines[i]) && rows.length < 6) rows.push(lines[i++]);
+      if (rows.length !== 6) continue;
+      var first = i - 6, above = first > 0 ? lines[first - 1] : '', below = i < lines.length ? lines[i] : '';
+      var rollLine = /^[\sR]*R[\sR]*$/.test(above) ? above : '';
+      var countLine = /^[\s\d&+eaEA]+$/.test(below) && /\d/.test(below) ? below : '';
+      if (countLine) i++;
+      /* 小節線的位置以第一行弦為準 */
+      var cuts = []; for (var x = 0; x < rows[0].length; x++) if (rows[0][x] === '|') cuts.push(x);
+      for (var b = 0; b + 1 < cuts.length; b++) {
+        var lo = cuts[b] + 1, hi = cuts[b + 1], marks = [];
+        if (hi - lo < 4) continue;
+        if (countLine) { var re = /\S/g, m; while ((m = re.exec(countLine))) if (m.index >= lo - 1 && m.index < hi) marks.push(m.index); }
+        var notes = [];
+        for (var s = 0; s < 6; s++) {
+          var row = rows[s], tk = /\(?(\d{1,2}|[xX])\)?([hp\/~])?/g, t;
+          tk.lastIndex = lo;
+          while ((t = tk.exec(row)) && t.index < hi) {
+            var tie = t[0][0] === '(', at = t.index + (tie ? 1 : 0);
+            notes.push({ s: s, at: at, v: t[1].toLowerCase() + (t[1].toLowerCase() === 'x' ? '' : tie ? '~' : (t[2] || '')) });
+          }
+        }
+        var n = 8;
+        if (marks.length) n = marks.length > 8 ? 16 : 8;
+        else { var unit = (hi - lo) / 8; if (notes.some(function (q) { var k = (q.at - lo - 1) / unit; return Math.abs(k - Math.round(k)) > 0.3; })) n = 16; }
+        function colOf(at) {
+          if (marks.length) { var best = 0, bd = 1e9; marks.forEach(function (mx, k) { var d = Math.abs(mx - at); if (d < bd) { bd = d; best = k; } }); return Math.min(n - 1, marks.length <= 8 || n === 16 ? best : best); }
+          return Math.max(0, Math.min(n - 1, Math.round((at - lo - 1) / ((hi - lo) / n))));
+        }
+        var bar = newBar(n);
+        /* 兩個音擠在同一格（例如連著寫的 3p1）：後面那個往下一格放 */
+        notes.forEach(function (q) { var c = colOf(q.at); while (bar.c[c + ',' + q.s] && c + 1 < n) c++; bar.c[c + ',' + q.s] = q.v; });
+        if (rollLine) { bar.r = {}; for (var rx = lo - 1; rx < hi && rx < rollLine.length; rx++) if (rollLine[rx] === 'R') bar.r[colOf(rx)] = 1; }
+        out.push(bar);
+      }
+    }
+    return out;
+  }
+  $('paste-go').addEventListener('click', function () {
+    var bars = parseText($('paste-text').value);
+    if (!bars.length) { $('paste-msg').textContent = '讀不到譜：要有六行弦，而且用 | 分小節'; return; }
+    /* 這首還是全空的（剛新增）就直接取代，不然接在最後面 */
+    var blank = song.bars.every(function (x) { return !Object.keys(x.c).length; });
+    if (blank) song.bars = bars; else song.bars = song.bars.concat(bars);
+    song.at = Date.now(); save();
+    $('paste-text').value = ''; $('paste-msg').textContent = ''; $('paste-box').hidden = true;
+    sel = { b: song.bars.length - bars.length, col: 0, s: 0 }; paint();
+    var el = colEl(sel.b, 0); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  $('paste-x').addEventListener('click', function () { $('paste-box').hidden = true; });
 
   /* ---------- 播放 ---------- */
   var pl = { on: false, id: 0, b: 0, c: 0, at: 0, tick: true, loop: false, done: {}, second: false };
