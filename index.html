@@ -26,11 +26,6 @@
       <p>28 天 · 聽和弦、跳進、節奏、雙音</p>
       <span class="meta"><b id="imp28-n">0</b>/ 28 天</span>
     </a>
-    <a class="card blk" href="../tab/">
-      <h2>演奏曲</h2>
-      <p>打譜工具「六線譜」· 另外開啟</p>
-      <span class="meta"><b id="songs-n">0</b>首</span>
-    </a>
   </div>
 
   <p class="sec">這支手機</p>
@@ -44,7 +39,6 @@
     for (var k in t) if (t[k] && k.indexOf('imp28-pass-') === 0) n++;
     document.getElementById('imp28-n').textContent = n;
   } catch (e) {}
-  try { document.getElementById('songs-n').textContent = Object.keys((JSON.parse(localStorage.getItem('tab:songs') || localStorage.getItem('guitar:songs') || '{}').songs) || {}).length; } catch (e) {}
 })();
 </script>
 <script src="kit/trip-kit.js" data-slug="guitar" defer></script>
