@@ -63,6 +63,8 @@
     .bars[data-per="2"] .bar-b.n16{flex-basis:100%}
     body.editing #per{display:none}
   }
+  .share{margin-top:10px}
+  body.editing .share{display:none}
   #per button{padding:0 11px;height:36px;min-width:36px;font-size:13px}
   .shead{align-items:center}
   .col{display:grid;grid-template-rows:repeat(6,var(--rh));min-width:0;border-radius:6px;transition:background-color .1s ease}
@@ -133,15 +135,21 @@
     <div class="blocks" id="list"></div>
     <p class="empty" id="none" hidden>還沒有曲子。按「新增一首」，把你手上的譜一個音一個音點進來。</p>
     <div class="card io">
-      譜只存在這支手機的這個瀏覽器，不會上傳。換手機或清除瀏覽資料前，先複製備份存到備忘錄。
+      譜只存在這台裝置的這個瀏覽器，不會上傳。要搬到另一台裝置：存成檔案傳過去再匯入，或在曲子裡按「分享連結」。
       <div class="rowb" style="margin-top:10px">
-        <button class="btn" id="exp" type="button">複製全部備份</button>
-        <button class="btn" id="imp-open" type="button">從備份還原</button><span class="msg" id="io-msg"></span>
+        <button class="btn" id="exp-file" type="button">全部存成檔案</button>
+        <button class="btn" id="imp-file-btn" type="button">從檔案匯入</button>
+        <input id="imp-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="rowb" style="margin-top:8px">
+        <button class="btn" id="exp" type="button">複製成文字</button>
+        <button class="btn" id="imp-open" type="button">貼上文字或連結</button><span class="msg" id="io-msg"></span>
       </div>
       <div id="imp-box" hidden>
-        <textarea id="imp-text" placeholder="把備份文字貼在這裡"></textarea>
-        <div class="rowb" style="margin-top:8px"><button class="btn solid" id="imp" type="button">還原（同名的曲子會被備份蓋掉）</button></div>
+        <textarea id="imp-text" placeholder="把備份文字或分享連結貼在這裡"></textarea>
+        <div class="rowb" style="margin-top:8px"><button class="btn solid" id="imp" type="button">匯入</button></div>
       </div>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--ink-3)">匯入不會刪掉這台原有的曲子。同一首兩邊都有時，留下比較晚改的那一份。檔案裡也包含即興練習的勾選和筆記。</p>
     </div>
   </section>
 
@@ -151,6 +159,10 @@
       <div style="flex:1;min-width:0" id="title-box"></div>
       <div class="seg" id="per" role="group" aria-label="一列幾小節"><button type="button" data-per="1">1</button><button type="button" data-per="2">2</button><button type="button" data-per="4">4</button></div>
       <button class="btn" id="mode" type="button" aria-pressed="false">編輯</button>
+    </div>
+    <div class="rowb share" id="share">
+      <button class="chip" id="sh-link" type="button">分享連結</button>
+      <button class="chip" id="sh-file" type="button">存成檔案</button><span class="msg" id="sh-msg"></span>
     </div>
     <div class="card io" id="paste-box" hidden>
       把文字六線譜貼在這裡。六條弦各一行（e B G D A E 開頭、用 | 分小節），下面一行寫拍子（1 & 2 & 3 & 4 &）。
@@ -246,20 +258,100 @@
     db.songs[id] = { id: id, title: '', bpm: 80, at: Date.now(), bars: [newBar(8), newBar(8), newBar(8), newBar(8)] };
     save(); history.pushState(null, '', '?s=' + id); route(true);
   });
-  $('exp').addEventListener('click', function () {
-    var text = JSON.stringify(db);
-    var done = function (ok) { $('io-msg').textContent = ok ? '已複製' : '複製失敗'; setTimeout(function () { $('io-msg').textContent = ''; }, 2500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    else { $('imp-box').hidden = false; $('imp-text').value = text; $('imp-text').select(); done(false); }
+  /* ---------- 匯出和匯入 ----------
+     檔案和文字是同一種 JSON：{ app:'guitar-notebook', v:1, songs:{…}, kit:{…} }（kit 是勾選和筆記，整本備份才有）。
+     連結是把一首曲子壓縮後放在網址的 # 後面（#song=…）。# 後面的內容不會送到伺服器，譜只在連結本身裡。 */
+  var KIT_KEY = 'trip-kit:guitar';
+  function flashMsg(id, text) { var e = $(id); e.textContent = text; clearTimeout(e._t); e._t = setTimeout(function () { e.textContent = ''; }, 4000); }
+  function bundle(ids, withKit) {
+    var out = { app: 'guitar-notebook', v: 1, at: Date.now(), songs: {} };
+    ids.forEach(function (id) { out.songs[id] = db.songs[id]; });
+    if (withKit) { try { var k = JSON.parse(localStorage.getItem(KIT_KEY) || 'null'); if (k) out.kit = { todo: k.todo || {}, priv: k.priv || {} }; } catch (e) {} }
+    return out;
+  }
+  /* 匯入：不刪原有的；同一首兩邊都有，留比較晚改的。回傳 { added, updated, kept, last } */
+  function mergeIn(d) {
+    if (!d || typeof d !== 'object' || !d.songs || typeof d.songs !== 'object') throw new Error('bad');
+    var r = { added: 0, updated: 0, kept: 0, last: null };
+    Object.keys(d.songs).forEach(function (id) {
+      var x = d.songs[id]; if (!x || !Array.isArray(x.bars) || !x.bars.length) return;
+      x.id = id; x.title = String(x.title || ''); x.bpm = Number(x.bpm) || 80;
+      var cur = db.songs[id];
+      if (!cur) { db.songs[id] = x; r.added++; r.last = id; }
+      else if ((x.at || 0) > (cur.at || 0)) { db.songs[id] = x; r.updated++; r.last = id; }
+      else { r.kept++; r.last = r.last || id; }
+    });
+    save();
+    if (d.kit) {   /* 勾選和筆記：合併進去，檔案裡有的以檔案為準 */
+      try {
+        var k = JSON.parse(localStorage.getItem(KIT_KEY) || '{}') || {}, todo = k.todo || {}, priv = k.priv || {}, key;
+        for (key in d.kit.todo || {}) todo[key] = d.kit.todo[key];
+        for (key in d.kit.priv || {}) priv[key] = d.kit.priv[key];
+        localStorage.setItem(KIT_KEY, JSON.stringify({ v: 1, todo: todo, priv: priv, at: Date.now() }));
+      } catch (e) {}
+    }
+    return r;
+  }
+  function summary(r) {
+    var parts = []; if (r.added) parts.push('新增 ' + r.added + ' 首'); if (r.updated) parts.push('更新 ' + r.updated + ' 首'); if (r.kept) parts.push(r.kept + ' 首這台比較新，沒有動');
+    return parts.length ? parts.join('，') : '裡面沒有曲子';
+  }
+  function b64u(bytes) { var t = ''; for (var i = 0; i < bytes.length; i++) t += String.fromCharCode(bytes[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(str) { var bin = atob(str.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  function pack(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (!window.CompressionStream) return Promise.resolve('j' + b64u(raw));
+    return new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (buf) { return 'z' + b64u(new Uint8Array(buf)); });
+  }
+  function unpack(str) {
+    var bytes = unb64u(str.slice(1));
+    if (str[0] === 'j') return Promise.resolve(JSON.parse(new TextDecoder().decode(bytes)));
+    if (str[0] !== 'z' || !window.DecompressionStream) return Promise.reject(new Error('unsupported'));
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(JSON.parse);
+  }
+  function linkPayload(text) { var m = /#song=([A-Za-z0-9_-]+)/.exec(text || ''); return m ? m[1] : null; }
+  /* 文字可以是備份的 JSON，也可以是分享連結 */
+  function importText(text) {
+    var pl = linkPayload(text);
+    return (pl ? unpack(pl) : Promise.resolve().then(function () { return JSON.parse(text); })).then(mergeIn);
+  }
+  function stamp() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); }
+  function saveFile(name, obj, msgId) {
+    name = name.replace(/[\\\/:*?"<>|]/g, '_');   /* 檔名不能有的字元 */
+    var blob = new Blob([JSON.stringify(obj)], { type: 'application/json' }), file = null;
+    try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {   /* 手機：跳出分享選單（AirDrop、存到檔案…） */
+      navigator.share({ files: [file] }).then(function () { flashMsg(msgId, '已交給分享選單'); }, function () {});
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    flashMsg(msgId, '已下載 ' + name);
+  }
+  function copyText(text, msgId, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flashMsg(msgId, okMsg); }, function () { flashMsg(msgId, '複製失敗'); });
+    else flashMsg(msgId, '這個瀏覽器不能自動複製');
+  }
+
+  $('exp-file').addEventListener('click', function () { saveFile('指彈筆記-' + stamp() + '.json', bundle(Object.keys(db.songs), true), 'io-msg'); });
+  $('imp-file-btn').addEventListener('click', function () { $('imp-file').click(); });
+  $('imp-file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    f.text().then(importText).then(function (r) { showList(); flashMsg('io-msg', summary(r)); }, function () { flashMsg('io-msg', '這個檔案不是指彈筆記的備份'); });
   });
-  $('imp-open').addEventListener('click', function () { $('imp-box').hidden = !$('imp-box').hidden; });
+  $('exp').addEventListener('click', function () { copyText(JSON.stringify(bundle(Object.keys(db.songs), true)), 'io-msg', '已複製'); });
+  $('imp-open').addEventListener('click', function () { $('imp-box').hidden = !$('imp-box').hidden; if (!$('imp-box').hidden) $('imp-text').focus(); });
   $('imp').addEventListener('click', function () {
-    try {
-      var d = JSON.parse($('imp-text').value);
-      if (!d || !d.songs) throw 0;
-      Object.keys(d.songs).forEach(function (id) { var s = d.songs[id]; if (s && Array.isArray(s.bars)) db.songs[id] = s; });
-      save(); $('imp-text').value = ''; $('imp-box').hidden = true; showList(); $('io-msg').textContent = '已還原';
-    } catch (e) { $('io-msg').textContent = '這段文字不是備份'; }
+    importText($('imp-text').value.trim()).then(function (r) { $('imp-text').value = ''; $('imp-box').hidden = true; showList(); flashMsg('io-msg', summary(r)); },
+      function () { flashMsg('io-msg', '讀不懂這段文字：要貼備份文字或分享連結'); });
+  });
+  $('sh-file').addEventListener('click', function () { saveFile((song.title || '未命名') + '.json', bundle([song.id], false), 'sh-msg'); });
+  $('sh-link').addEventListener('click', function () {
+    pack(bundle([song.id], false)).then(function (pl) {
+      var url = location.origin + location.pathname + '#song=' + pl;
+      if (navigator.share) navigator.share({ title: song.title || '指彈筆記', url: url }).then(function () {}, function () { copyText(url, 'sh-msg', '已複製連結'); });
+      else copyText(url, 'sh-msg', '已複製連結');
+    });
   });
 
   /* ---------- 一首曲子 ---------- */
@@ -662,9 +754,24 @@
     var m = /[?&]s=([^&]+)/.exec(location.search), id = m && decodeURIComponent(m[1]);
     if (id && db.songs[id]) showSong(id, startEditing); else showList();
   }
+  /* 網址帶著 #song=…：問過之後匯入，再把 # 拿掉（不然重新整理會再問一次） */
+  function fromHash() {
+    var pl = linkPayload(location.hash); if (!pl) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    unpack(pl).then(function (d) {
+      var ids = Object.keys((d && d.songs) || {}), first = ids.length && d.songs[ids[0]];
+      if (!first) throw new Error('empty');
+      if (!confirm('把「' + (first.title || '未命名') + '」（' + (first.bars || []).length + ' 小節）匯入這台裝置？')) return;
+      var r = mergeIn(d);
+      if (r.last) { history.replaceState(null, '', '?s=' + encodeURIComponent(r.last)); route(); $('saved').textContent = summary(r); }
+    }).catch(function () { showList(); flashMsg('io-msg', '這個連結讀不出來，可能被截斷了'); });
+    return true;
+  }
+  window.addEventListener('hashchange', fromHash);
   window.addEventListener('popstate', function () { route(); });
   window.addEventListener('storage', function (e) { if (e.key === KEY && !song) { try { db = JSON.parse(e.newValue) || db; } catch (x) {} showList(); } });
   route();
+  fromHash();
 })();
 </script>
 <script src="../kit/trip-kit.js" data-slug="guitar" defer></script>
