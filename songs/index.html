@@ -189,7 +189,7 @@
      一小節固定 4 拍，n 是這小節切成幾格（8 = 八分音符，16 = 十六分音符）。弦 0 是第 1 弦。
      每一格的內容是「格數」加上最多一個記號（h 搥弦、p 勾弦、/ 滑音、~ 連音），或單獨一個 x（悶音）。
      小節上另外可以有（都是選填，舊資料沒有這些欄位也能讀）：
-       f:{ '格':'T12' }  那一格下面的指法圈，由上到下     r:{ '格':1 }  那一格是琶音（R）
+       f:{ '格':'T12' }  那一格下面的指法圈，由上到下     r:{ '格':1 | '012' }  那一格是琶音（R）：1 是那一格所有的音，字串是只包含哪幾條弦
        rs / re: true     反覆記號的起點 / 終點            v:'1.' | '2.'  幾房，從這小節開始
        tag               小節上方的文字（段落名、速度、表情記號） */
   var KEY = 'guitar:songs';
@@ -288,6 +288,12 @@
   /* ---------- 記號 ---------- */
   function parse(v) { var m = /^(\d+|x)([hp\/~]?)$/.exec(v || ''); return m ? { v: m[1], m: m[2] } : null; }
   function cellOf(bar, c, s) { return parse(bar.c[c + ',' + s]); }
+  function rollOf(bar, c) {
+    var v = (bar.r || {})[c], out = [];
+    if (!v) return out;
+    for (var s = 0; s < 6; s++) if (cellOf(bar, c, s) && (v === 1 || v === true || String(v).indexOf(s) >= 0)) out.push(s);
+    return out;
+  }
   function drawAll() { for (var b = 0; b < song.bars.length; b++) drawBar(b); }
   function drawBar(b) {
     var el = $('bars').querySelector('.bar-b[data-b="' + b + '"]'); if (!el) return;
@@ -331,9 +337,9 @@
 
     /* 琶音：和弦左邊一條波浪線 */
     Object.keys(r).forEach(function (key) {
-      var c = Number(key), lo = 6, hi = -1; if (c >= n) return;
-      for (var s = 0; s < 6; s++) if (cellOf(bar, c, s)) { lo = Math.min(lo, s); hi = Math.max(hi, s); }
-      if (hi < 0) return;
+      var c = Number(key); if (c >= n) return;
+      var mem = rollOf(bar, c); if (!mem.length) return;
+      var lo = mem[0], hi = mem[mem.length - 1];
       var x = X(c) - Math.min(cw * 0.42, 13), ya = Y(lo) - 7, yb = Y(hi) + 7, d = 'M' + x + ' ' + ya, up = true;
       for (var yy = ya; yy < yb; yy += 5) { d += 'q' + (up ? 3 : -3) + ' 2.5 0 5'; up = !up; }
       h += '<path class="arc" d="' + d + '"/><text class="lb" x="' + x + '" y="' + (y0 - 5) + '">R</text>';
@@ -379,11 +385,11 @@
     return out;
   }
   function sound(b, c) {
-    var roll = (song.bars[b].r || {})[c], gap = roll ? 0.045 : 0.012, list = notesAt(b, c);
-    if (roll) list.reverse();
-    list.forEach(function (n, j) {
+    var mem = rollOf(song.bars[b], c), k = 0;
+    notesAt(b, c).reverse().forEach(function (n) {   /* 由低音弦往高音弦 */
       if (n.tie) return;
-      if (n.mute) Guitar.sound.thud(Guitar.midi(n.s, 0), j * gap); else Guitar.sound.pluck(Guitar.midi(n.s, n.f), j * gap, 0.8);
+      var d = mem.indexOf(n.s) >= 0 ? (k++) * 0.045 : 0;
+      if (n.mute) Guitar.sound.thud(Guitar.midi(n.s, 0), d); else Guitar.sound.pluck(Guitar.midi(n.s, n.f), d, 0.8);
     });
   }
   $('bars').addEventListener('click', function (e) {
@@ -447,7 +453,16 @@
     var b = sel.b, bar = song.bars[b], k = t.dataset.t;
     if (k === 'fing') { setFing(!fing); return; }
     if (k === 'paste') { $('paste-box').hidden = !$('paste-box').hidden; if (!$('paste-box').hidden) { $('paste-box').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('paste-text').focus(); } return; }
-    if (k === 'roll') { var rr = bar.r || (bar.r = {}); if (rr[sel.col]) delete rr[sel.col]; else rr[sel.col] = 1; song.at = Date.now(); save(); drawBar(b); return; }
+    if (k === 'roll') {
+      var rr = bar.r || (bar.r = {}), mem = rollOf(bar, sel.col);
+      if (!mem.length) rr[sel.col] = 1;
+      else if (!cellOf(bar, sel.col, sel.s)) delete rr[sel.col];          /* 選在空格上：整個取消 */
+      else {
+        var i = mem.indexOf(sel.s); if (i >= 0) mem.splice(i, 1); else mem.push(sel.s);
+        if (mem.length) rr[sel.col] = mem.sort().join(''); else delete rr[sel.col];
+      }
+      song.at = Date.now(); save(); drawBar(b); return;
+    }
     if (k === 'rs' || k === 're') { bar[k] = !bar[k]; song.at = Date.now(); save(); drawBar(b); return; }
     if (k === 'volta') { bar.v = !bar.v ? '1.' : bar.v === '1.' ? '2.' : ''; song.at = Date.now(); save(); drawBar(b); return; }
     if (k === 'add') { song.bars.splice(b + 1, 0, newBar(bar.n)); sel = { b: b + 1, col: 0, s: sel.s }; }
