@@ -84,6 +84,10 @@
   .ov .lb{fill:var(--ink-2);font-size:10.5px;font-weight:700;text-anchor:middle;font-family:inherit}
   .ov .fc{fill:none;stroke:var(--ink-3);stroke-width:1}
   .ov .ft{fill:var(--ink-2);font-size:9.5px;font-weight:800;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+  .ov .fm{stroke:var(--root);stroke-width:1.6;fill:none;stroke-linecap:round}
+  .ov .fd{fill:var(--root)}
+  .ov .fl{fill:var(--root);font-size:9.5px;font-weight:800;text-anchor:middle;font-family:inherit}
+  .tools .chip.on{background:var(--root);border-color:var(--root);color:#fff}
   .ov .rp{stroke:var(--ink);fill:var(--ink)}
   .ov .vt{stroke:var(--ink-2);stroke-width:1.2;fill:none}
   .ov .vl{fill:var(--ink);font-size:11px;font-weight:800;font-family:inherit}
@@ -183,11 +187,14 @@
         </div>
         <div class="edit-only">
           <div class="tools" id="tools">
+            <button class="chip" type="button" data-t="play1">▶ 這小節</button>
+            <button class="chip" type="button" data-t="playon">▶ 從這裡</button>
             <button class="chip" type="button" data-t="add">＋ 小節</button>
             <button class="chip" type="button" data-t="dup">複製這小節</button>
             <button class="chip" type="button" data-t="res">8 / 16 格</button>
             <button class="chip" type="button" data-t="fing" aria-pressed="false">指法</button>
             <button class="chip" type="button" data-t="roll">琶音 R</button>
+            <button class="chip" type="button" data-t="hold">延長 +拍</button>
             <button class="chip" type="button" data-t="tag">文字</button>
             <button class="chip" type="button" data-t="rs">𝄆 反覆起</button>
             <button class="chip" type="button" data-t="re">反覆止 𝄇</button>
@@ -225,6 +232,7 @@
      每一格的內容是「格數」加上最多一個記號（h 搥弦、p 勾弦、/ 滑音、~ 連音），或單獨一個 x（悶音）。
      小節上另外可以有（都是選填，舊資料沒有這些欄位也能讀）：
        f:{ '格':'T12' }  那一格下面的指法圈，由上到下     r:{ '格':1 | '012' }  那一格是琶音（R）：1 是那一格所有的音，字串是只包含哪幾條弦
+       h:{ '格':1 }      那一格的音延長幾拍才往下走（自由拍、延長記號），可以是 0.5 的倍數
        rs / re: true     反覆記號的起點 / 終點            v:'1.' | '2.'  幾房，從這小節開始
        tag               小節上方的文字（段落名、速度、表情記號） */
   var KEY = 'guitar:songs';
@@ -490,6 +498,15 @@
       h += '<path class="arc" d="' + d + '"/><text class="lb" style="font-size:' + (10.5 * Math.max(0.8, z)) + 'px" x="' + x + '" y="' + (y0 - 5) + '">R</text>';
     });
 
+    /* 延長記號：那一格上方一個弧加一點，旁邊寫多幾拍 */
+    var hold = bar.h || {};
+    Object.keys(hold).forEach(function (key) {
+      var c = Number(key); if (c >= n || !hold[key]) return;
+      var x = X(c), y = y0 - 17;
+      h += '<path class="fm" d="M' + (x - 7) + ' ' + y + 'a7 7 0 0 1 14 0"/><circle class="fd" cx="' + x + '" cy="' + (y - 1.5) + '" r="1.5"/>' +
+        '<text class="fl" x="' + (x + 17) + '" y="' + (y - 1) + '">+' + hold[key] + '</text>';
+    });
+
     /* 指法圈 */
     Object.keys(f).forEach(function (key) {
       var c = Number(key); if (c >= n) return;
@@ -596,6 +613,13 @@
   $('tools').addEventListener('click', function (e) {
     var t = e.target.closest('.chip'); if (!t) return;
     var b = sel.b, bar = song.bars[b], k = t.dataset.t;
+    if (k === 'play1' || k === 'playon') { if (pl.on) stop(); else startPlay(k === 'play1'); return; }
+    if (k === 'hold') {   /* 按一下多半拍，到兩拍之後再按就取消 */
+      var hh = bar.h || (bar.h = {}), cur = hh[sel.col] || 0;
+      cur = cur >= 2 ? 0 : cur + 0.5;
+      if (cur) hh[sel.col] = cur; else delete hh[sel.col];
+      song.at = Date.now(); save(); drawBar(b); return;
+    }
     if (k === 'fing') { setFing(!fing); return; }
     if (k === 'paste') { $('paste-box').hidden = !$('paste-box').hidden; if (!$('paste-box').hidden) { $('paste-box').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('paste-text').focus(); } return; }
     if (k === 'roll') {
@@ -619,7 +643,7 @@
         if (bar.n === 8) c2[(c * 2) + ',' + p[1]] = bar.c[key]; else if (c % 2 === 0) c2[(c / 2) + ',' + p[1]] = bar.c[key]; else lost = true;
       });
       if (lost && !confirm('改回 8 格會丟掉這小節裡十六分音符位置上的音，確定嗎？')) return;
-      ['f', 'r'].forEach(function (fld) {
+      ['f', 'r', 'h'].forEach(function (fld) {
         var src = bar[fld] || {}, dst = {};
         Object.keys(src).forEach(function (key) { var c = Number(key); if (bar.n === 8) dst[c * 2] = src[key]; else if (c % 2 === 0) dst[c / 2] = src[key]; });
         bar[fld] = dst;
@@ -627,7 +651,7 @@
       bar.n = bar.n === 8 ? 16 : 8; bar.c = c2; sel.col = 0;
     }
     else if (k === 'tag') { var v = prompt('小節上方的文字（段落名、T=88、Softly 這類）。留空就不顯示。', bar.tag || ''); if (v === null) return; bar.tag = v.trim().slice(0, 28); }
-    else if (k === 'clr') { if (Object.keys(bar.c).length && !confirm('清空第 ' + (b + 1) + ' 小節？')) return; bar.c = {}; bar.f = {}; bar.r = {}; }
+    else if (k === 'clr') { if (Object.keys(bar.c).length && !confirm('清空第 ' + (b + 1) + ' 小節？')) return; bar.c = {}; bar.f = {}; bar.r = {}; bar.h = {}; }
     else if (k === 'del') {
       if (song.bars.length === 1) return;
       if (Object.keys(bar.c).length && !confirm('刪除第 ' + (b + 1) + ' 小節？')) return;
@@ -704,6 +728,8 @@
   function setBpm(v) { v = Math.max(30, Math.min(200, v)); $('bpm').textContent = v; if (song && song.bpm !== v) { song.bpm = v; save(); } }
   function stop() {
     if (!pl.on) return;
+    var t1 = $('tools').querySelector('[data-t="play1"]'), t2 = $('tools').querySelector('[data-t="playon"]');
+    t1.classList.remove('on'); t1.textContent = '▶ 這小節'; t2.classList.remove('on'); t2.textContent = '▶ 從這裡';
     pl.on = false; clearTimeout(pl.id);
     Array.prototype.forEach.call($('bars').querySelectorAll('.now'), function (e) { e.classList.remove('now'); });
     $('play').setAttribute('aria-pressed', 'false'); $('play').querySelector('path').setAttribute('d', 'M7 4.5v15l13-7.5z');
@@ -731,19 +757,25 @@
     if (col) { col.classList.add('now'); if (pl.c === 0) col.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     if (pl.tick && pl.c % (bar.n / 4) === 0) Guitar.sound.tick(0, pl.c === 0);
     sound(pl.b, pl.c);
-    pl.at += 240000 / song.bpm / bar.n;
-    if (++pl.c >= bar.n) { pl.c = 0; if (!pl.loop) nextBar(); }
+    pl.at += 240000 / song.bpm / bar.n + ((bar.h || {})[pl.c] || 0) * 60000 / song.bpm;   /* 延長記號：多停幾拍 */
+    if (++pl.c >= bar.n) {
+      pl.c = 0;
+      if (pl.once) { pl.id = setTimeout(stop, Math.max(0, pl.at - performance.now())); return; }
+      if (!pl.loop) nextBar();
+    }
     if (pl.b >= song.bars.length) { pl.id = setTimeout(stop, Math.max(0, pl.at - performance.now())); return; }
     pl.id = setTimeout(step, Math.max(0, pl.at - performance.now()));
   }
-  $('play').addEventListener('click', function () {
-    if (pl.on) { stop(); return; }
-    pl.on = true; pl.b = sel.b; pl.c = 0; pl.done = {}; pl.second = false;
+  /* once：只播選到的那一小節一次（編輯時聽剛打的那一小節） */
+  function startPlay(once) {
+    pl.on = true; pl.once = !!once; pl.b = sel.b; pl.c = 0; pl.done = {}; pl.second = false;
     $('play').setAttribute('aria-pressed', 'true'); $('play').querySelector('path').setAttribute('d', 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z');
+    Array.prototype.forEach.call($('tools').querySelectorAll('[data-t="play1"],[data-t="playon"]'), function (e) { e.classList.toggle('on', e.dataset.t === (once ? 'play1' : 'playon')); e.textContent = e.dataset.t === (once ? 'play1' : 'playon') ? '■ 停止' : e.textContent; });
     if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { if (pl.on) lock = l; else l.release(); }, function () {});
     /* 等聲音真的開始跑再播第一格，不然手機上第一個音會被吃掉 */
     Guitar.sound.ready().then(function () { if (!pl.on) return; pl.at = performance.now(); step(); });
-  });
+  }
+  $('play').addEventListener('click', function () { if (pl.on) stop(); else startPlay(false); });
   $('dn').addEventListener('click', function () { setBpm(song.bpm - 4); });
   $('up').addEventListener('click', function () { setBpm(song.bpm + 4); });
   $('tick').addEventListener('click', function () { pl.tick = !pl.tick; this.setAttribute('aria-pressed', pl.tick ? 'true' : 'false'); });
