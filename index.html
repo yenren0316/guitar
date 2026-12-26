@@ -21,6 +21,11 @@
 
   <p class="sec">練習</p>
   <div class="blocks">
+    <a class="card blk" href="practice/">
+      <h2>練習室</h2>
+      <p>一次一件事，3～5 分鐘 · 聽唱、和弦音、單弦找音、改一個音</p>
+      <span class="meta"><b id="room-n">0</b>回 · 今天</span>
+    </a>
     <a class="card blk" href="improv-28/">
       <h2>C 大調即興</h2>
       <p>28 天 · 聽和弦、跳進、節奏、雙音</p>
@@ -38,6 +43,10 @@
     var t = (JSON.parse(localStorage.getItem('trip-kit:guitar') || '{}').todo) || {}, n = 0;
     for (var k in t) if (t[k] && k.indexOf('imp28-pass-') === 0) n++;
     document.getElementById('imp28-n').textContent = n;
+  } catch (e) {}
+  try {   /* 練習室：今天（當地日期）存了幾回 */
+    var d = JSON.parse(localStorage.getItem('fingerstyle.practice.v1') || '{}'), today = new Date().toDateString();
+    document.getElementById('room-n').textContent = (d.logs || []).filter(function (l) { return new Date(l.at).toDateString() === today; }).length;
   } catch (e) {}
 })();
 </script>
