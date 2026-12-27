@@ -3,33 +3,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <title>指彈筆記</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#12100D">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="指彈筆記">
+<link rel="stylesheet" href="lib/site.css">
 <link rel="stylesheet" href="lib/notebook.css">
 </head>
 <body class="is-cover">
-<!-- 筆記本封面：列出所有練習頁。加新練習時在 .blocks 裡加一張 a.blk。 -->
-<div class="wrap cover">
-  <header class="top"><h1>指彈筆記</h1></header>
-
-  <p class="sec">練習</p>
-  <div class="blocks">
-    <a class="card blk" href="practice/">
-      <h2>練習室</h2>
-      <p>一次一件事，3～5 分鐘 · 聽唱、和弦音、單弦找音、改一個音</p>
-      <span class="meta"><b id="room-n">0</b>回 · 今天</span>
+<!-- 筆記本封面：列出所有練習。加新練習時在 .blocks 裡加一張 a.blk，並標上「課程」或「單項練習」。 -->
+<header class="site">
+  <div class="site-in">
+    <a class="brand" href="./" aria-label="指彈筆記，回封面">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path class="pk" d="M16 3.5c6.8 0 12 1.9 12 5.7 0 6.6-7.6 19.3-12 19.3S4 15.8 4 9.2C4 5.4 9.2 3.5 16 3.5z"/><path class="wv" d="M9.5 11v3M13 8.6v7.8M16.2 10.4v6.4M19.4 8v8.6M22.7 11v3"/></svg>
+      <span>指彈筆記</span>
     </a>
+    <nav class="site-nav" aria-label="筆記本">
+      <a href="./" aria-current="page">封面</a>
+      <a href="practice/">練習室</a>
+      <a href="improv-28/">即興 28 天</a>
+      <a href="practice/#/log">練習紀錄</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap cover">
+  <div class="cover-h">
+    <h1>指彈筆記</h1>
+    <p>兩種練法，進度分開記：課程照順序一天一天走；單項練習隨時挑一個，練 3～5 分鐘。</p>
+  </div>
+
+  <div class="blocks">
     <a class="card blk" href="improv-28/">
-      <h2>C 大調即興</h2>
-      <p>28 天 · 聽和弦、跳進、節奏、雙音</p>
+      <p class="tier course"><b>課程</b>照順序走</p>
+      <h2>C 大調即興 28 天</h2>
+      <p>聽和弦、跳進、節奏、雙音，一天約 30 分鐘</p>
       <span class="meta"><b id="imp28-n">0</b>/ 28 天</span>
+    </a>
+    <a class="card blk" href="practice/">
+      <p class="tier drill"><b>單項練習</b>隨時挑一個，3～5 分鐘</p>
+      <h2>練習室</h2>
+      <p>聽唱、和弦音的角色、單弦找音、改一個音</p>
+      <span class="meta"><b id="room-n">0</b>回 · 今天</span>
     </a>
   </div>
 

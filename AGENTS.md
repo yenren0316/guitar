@@ -11,10 +11,11 @@ icon-512.png / apple-touch-icon.png   主畫面圖示（用 kit/make-icons.py �
 sw.js                       離線快取
 kit/trip-kit.js             勾選、私人欄位（筆記）、「這支手機」面板
 lib/engine.js               共用引擎：樂理計算、指板圖、撥弦和伴奏、節拍器、示範、計時（用法寫在檔案開頭）
-lib/notebook.css            共用樣式
+lib/site.css                整本共用的外觀：配色、字、報頭和導覽（三個地方都先載入它）
+lib/notebook.css            封面和即興 28 天的版面
 improv-28/index.html        練習頁：C 大調即興 28 天。內容在 script 最上面的 DAYS
 practice/                   練習室：四個 3～5 分鐘的短練習（A03、B04、C02、D01）、練習紀錄、備份
-  index.html / practice.css   外框和樣式（淺色，見「練習室」）
+  index.html / practice.css   外框和版面
   skills.js                   題目、文案、出題和「下一步」建議
   store.js                    紀錄的讀寫、驗證、合併（資料格式寫在檔案開頭）
   app.js                      畫面
@@ -35,9 +36,10 @@ songs/index.html            只剩轉址：打譜工具已經搬到獨立的 rep
 
 - **每個練習是獨立的一頁**，放在 `自己的資料夾/index.html`，載入 `../lib/notebook.css`、`../lib/engine.js`，最後載入 `../kit/trip-kit.js`（加 `data-slug="guitar"`）。`<head>` 照 `improv-28/index.html` 的寫法。
 - 練習頁只放內容和自己的切換邏輯；指板、聲音、計時不要複製過去，引擎不夠用就擴充引擎。
-- 各頁之間怎麼串接還沒定，使用者說等頁面多了再決定，不要先做。
+- **兩種練法分開**：「課程」照順序一天一天走（即興 28 天），「單項練習」隨時挑一個、3～5 分鐘（練習室）。進度各記各的，不合併資料，也先不做兩邊自動串接。新的東西加進來時先判斷是哪一種，封面卡片、頁首用同樣的標籤（`.tier.course`／`.tier.drill`）。
 - id 要加上這一頁自己的前綴（即興 28 天是 `imp28-`：`imp28-pass-dNN`、`imp28-note-dNN`、`imp28-rec-before`）。
-- 在封面 `index.html` 的 `.blocks` 加一張卡片。
+- 在封面 `index.html` 的 `.blocks` 加一張卡片，標上「課程」或「單項練習」。
+- 頁面最上面用和其他頁一樣的報頭（`.site`，導覽：封面、練習室、即興 28 天、練習紀錄），`<head>` 先載入 `../lib/site.css`。
 - 使用者回報某一天卡住或太簡單時，改那一頁的 `DAYS`。
 
 ## 練習室（`practice/`）
@@ -57,7 +59,7 @@ songs/index.html            只剩轉址：打譜工具已經搬到獨立的 rep
 
 ## 樣式
 
-- 深色主題，配色都在 `lib/notebook.css` 的 `:root`。新的練習頁不要自己另外定顏色。例外是練習室：使用者的規格指定淺色，配色在 `practice/practice.css` 的 `:root`。
+- 整本是同一套淺色，配色、字、報頭和導覽都在 `lib/site.css`。新的頁面不要自己另外定顏色。指板圖是深色木頭（`--fb`），伴奏列是淺色。
 - 手機和電腦是同一份 HTML，用 `@media (min-width:900px)` 切換版面。
 - 練習頁的指板平常只顯示指型、指板和「示範」。其他顯示選項（亮起來的音、顯示第幾音、整條指板、三和弦按法、六線譜）收在「更多顯示選項」裡，預設收起來：使用者說過一次看到太多按鈕會眼花。加新的顯示選項時放進那裡面，不要放回外面。
 - 有 `demo` 的練習，可以在「更多顯示選項」打開六線譜，引擎會把同一段畫出來（照目前的指型算格數）。預設是關的。例外是 `phrases`（模仿樂句）：譜本身就是內容，一定會顯示。一天要用兩種示範就把 `demo` 寫成陣列（例如 `['roots', 'phrases']`），指板下方會出現切換。

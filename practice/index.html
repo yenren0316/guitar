@@ -8,25 +8,26 @@
 <title>練習室 ｜ 指彈筆記</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#F7F8F5">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="指彈筆記">
+<link rel="stylesheet" href="../lib/site.css">
 <link rel="stylesheet" href="practice.css">
 </head>
 <body>
 <!-- 練習室：四個短練習。題目和文案在 skills.js，紀錄的讀寫在 store.js，畫面在 app.js，聲音用 ../lib/engine.js。 -->
-<header class="bar">
-  <div class="bar-in">
-    <a class="brand" href="../" aria-label="指彈筆記，回筆記本封面">
+<header class="site">
+  <div class="site-in">
+    <a class="brand" href="../" aria-label="指彈筆記，回封面">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path class="pk" d="M16 3.5c6.8 0 12 1.9 12 5.7 0 6.6-7.6 19.3-12 19.3S4 15.8 4 9.2C4 5.4 9.2 3.5 16 3.5z"/><path class="wv" d="M9.5 11v3M13 8.6v7.8M16.2 10.4v6.4M19.4 8v8.6M22.7 11v3"/></svg>
       <span>指彈筆記</span>
     </a>
-    <nav class="nav" aria-label="練習室">
-      <a href="#/" data-nav="home">練習室</a>
-      <a href="#/log" data-nav="log">練習紀錄</a>
+    <nav class="site-nav" aria-label="筆記本">
+      <a href="../">封面</a>
+      <a href="#/" data-nav="home" aria-current="page">練習室</a>
       <a href="../improv-28/">即興 28 天</a>
-      <a href="#/data" data-nav="data">資料與備份</a>
+      <a href="#/log" data-nav="log">練習紀錄</a>
     </nav>
   </div>
 </header>

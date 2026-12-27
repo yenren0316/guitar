@@ -447,6 +447,7 @@
     }
     paintHero();
     fill(app,
+      h('p', { cls: 'tier drill' }, h('b', null, '單項練習'), '隨時挑一個，3～5 分鐘'),
       h('div', { cls: 'home-h' }, h('h1', { tabindex: '-1' }, '練習室'), h('p', null, (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 週' + '日一二三四五六'.charAt(now.getDay()) + '，今天練了 ', h('b', null, n), ' 回')),
       hero,
       h('h2', { cls: 'sec' }, '自己選一項'),
@@ -498,7 +499,7 @@
           g.length ? h('p', null, h('b', null, '下一步　'), S.nextStep(s.id, lv, g[0].result)) : null));
       });
     });
-    fill(app, h('h1', { tabindex: '-1' }, '練習紀錄'),
+    fill(app, h('div', { cls: 'sec-r' }, h('h1', { tabindex: '-1' }, '練習紀錄'), h('a', { cls: 'more', href: '#/data' }, '資料與備份')),
       h('nav', { cls: 'chips filt', 'aria-label': '依能力篩選' }, [['', '全部']].concat(S.LIST.map(function (s) { return [s.id, s.name]; })).map(function (f) {
         return h('a', { cls: 'chip', href: '#/log' + (f[0] ? '/' + f[0].toLowerCase() : ''), 'aria-current': (id || '') === f[0] ? 'true' : null }, f[1]);
       })),
@@ -580,7 +581,7 @@
     else homeView();
     document.title = name + ' ｜ 指彈筆記';
     document.body.classList.toggle('in-practice', !!id);
-    var tab = id ? '' : p[0] === 'LOG' ? 'log' : p[0] === 'DATA' ? 'data' : 'home';
+    var tab = id ? '' : p[0] === 'LOG' || p[0] === 'DATA' ? 'log' : 'home';
     document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.dataset.nav === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     paintBanner();
     if (stay) return;

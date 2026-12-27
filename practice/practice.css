@@ -1,41 +1,19 @@
-/* 練習室的樣式。這一頁用淺色，和其他深色的練習頁分開，配色只在這裡的 :root。
+/* 練習室的版面。配色、字、報頭和導覽在 ../lib/site.css（要先載入），這裡不另外定顏色。
    字級：內文 16px，輔助資訊最小 14px。可以按的東西至少 44×44。 */
-:root{
-  --paper:#F7F8F5; --card:#fff; --ink:#182F2A; --ink-2:#4A5F58; --line:#DAE3DC; --line-2:#B7C7BD;
-  --go:#125844; --go-2:#0D4535; --mint:#E3F0E8; --warn:#8A3B1E; --warn-bg:#FBEFE8; --warn-line:#EBCDBD;
-  --a:#17694B; --a-bg:#E0F0E7; --b:#855400; --b-bg:#FAEFD5; --c:#34479A; --c-bg:#E5E9F7; --d:#7A4585; --d-bg:#F3E8F5;
-  --wood:#F0DDC4; --wood-2:#E3C8A5; --r:16px; --gut:16px;
-  --serif:"Songti TC","Noto Serif TC","Source Han Serif TC","PMingLiU",Georgia,serif;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;color-scheme:light}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
-  -webkit-font-smoothing:antialiased;padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}
+:root{--wood:#F0DDC4; --wood-2:#E3C8A5}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}
 h1,h2,h3,p,ol,dl,dd{margin:0;padding:0}
-h1,h2{font-family:var(--serif);font-weight:700;line-height:1.3;text-wrap:balance}
 h1{font-size:28px} h2{font-size:21px} h3{font-size:18px;line-height:1.4}
 h1:focus,h2:focus{outline:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-a{color:var(--go)}
-a,button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--go);outline-offset:3px}
-.wrap{max-width:1100px;margin:0 auto;padding:0 max(var(--gut),env(safe-area-inset-left)) 0 max(var(--gut),env(safe-area-inset-right))}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(var(--gut),env(safe-area-inset-left)) 0 max(var(--gut),env(safe-area-inset-right))}
 .sub{font-size:14px;color:var(--ink-2);line-height:1.6}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .vh:focus-visible ~ label.btn{outline:3px solid var(--go);outline-offset:3px}
 
-/* 報頭 */
-.bar{padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:var(--card)}
-.bar-in{max-width:1100px;margin:0 auto;padding:4px var(--gut) 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none;font:700 18px/1 var(--serif)}
-.brand svg{width:28px;height:28px}
-.brand .pk{fill:var(--go)} .brand .wv{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
-.nav{display:flex;width:100%;justify-content:space-between;gap:4px}
-.nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--ink-2);text-decoration:none;font-size:15px;white-space:nowrap;border-bottom:3px solid transparent}
-.nav a[aria-current]{color:var(--go);font-weight:700;border-color:var(--go)}
-.in-practice .nav{display:none}
-.in-practice .bar-in{padding-bottom:4px}
+.in-practice .site-nav{display:none}
+.in-practice .site-in{padding-bottom:4px}
 
 /* 按鈕 */
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:1px solid var(--line-2);border-radius:14px;background:var(--card);color:var(--ink);font-weight:600;line-height:1.35;text-align:center;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s}
@@ -213,11 +191,9 @@ dialog::backdrop{background:rgba(24,47,42,.45)}
 dialog p{margin:8px 0 18px;color:var(--ink-2)}
 dialog .btn{flex:1 1 120px}
 
-@media (max-width:360px){ .nav a{font-size:14px} .dot{width:92px} }
+@media (max-width:360px){ .dot{width:92px} }
 @media (min-width:640px){
   :root{--gut:24px}
-  .bar-in{flex-wrap:nowrap;padding-top:0;min-height:60px}
-  .nav{width:auto;gap:22px} .nav a{min-height:60px;font-size:16px}
   #app{padding-top:28px}
   .hero{flex-direction:row}
   .hero-t{flex:1 1 52%;padding:28px;align-content:center} .hero h2{font-size:34px}
