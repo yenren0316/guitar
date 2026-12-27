@@ -6,14 +6,21 @@
  * 一筆紀錄：
  *   id          不重複的字串。合併備份時只看 id
  *   skillId     A03 | B04 | C02 | D01
- *   level       1 | 2
+ *   level       1 | 2。B04 的「從起音推」「聽哪裡變了」不分難度，是 0
  *   at          ISO 時間（UTC）。「今天」用裝置的當地日期算
  *   seconds     這一回花了幾秒
  *   result      stuck 卡住 | guided 靠提示完成 | solo 獨立完成 | transfer 換素材也會
  *   usedHint    有沒有看過提示或直接看答案
  *   newMaterial 使用者確認這次換了沒練過的素材
- *   task        當時的題目      A03 {notes:[音,音]}　B04 {target, chords:[名,名]}　C02 {string, start, target}　D01 {changeIndex}
- *   response    當時的回答      A03 {selfCheck}　B04 {first:{和弦:角色}, correct, feeling}　C02 {first, correct, fixes, revealed}　D01 {intent, preference, changed}
+ *   task        當時的題目      A03 {notes:[音,音]}　C02 {string, start, target}　D01 {changeIndex}
+ *               B04 推算角色 {mode:'role', target, chords:[名,名]}（舊版紀錄沒有 mode，一樣讀得進來，顯示成「B04 舊版紀錄」）
+ *                   從起音推 {mode:'predict', variant, from, to}
+ *                   聽哪裡變了 {mode:'compare', type: same|dir|where, layer: 1–3, first:[音高…], second:[音高…], answer}
+ *   response    當時的回答      A03 {selfCheck}　C02 {first, correct, fixes, revealed}　D01 {intent, preference, changed}
+ *               B04 推算角色 {first:{和弦:角色}, correct, feeling}
+ *                   從起音推 {selfCheck: close|dir_only|off, strategy}
+ *                   聽哪裡變了 {first, correct, right, unsure}
+ *   usedHint    B04：給了中間音、核對前拆開聲部、看了組成音才算。正常播放、重播、自己推算不算
  *   material    曲名／小節（選填）
  *   note        一句發現（選填）
  *
@@ -31,12 +38,18 @@
   var pending = [];
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function notes(x) { return Array.isArray(x) && x.length >= 1 && x.length <= 6 && x.every(function (n) { return isInt(n, 0, 127); }); }
   function isInt(x, lo, hi) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x && x >= lo && x <= hi; }
 
   /* ---------- 驗證一筆紀錄：回傳錯在哪，沒錯就是空字串 ---------- */
   function taskError(skillId, t) {
     if (skillId === 'A03') return Array.isArray(t.notes) && t.notes.length === 2 && t.notes.every(function (n) { return isInt(n, 0, 127); }) ? '' : 'task.notes 應該是兩個音高數字';
-    if (skillId === 'B04') return isInt(t.target, 0, 127) && Array.isArray(t.chords) && t.chords.length === 2 && t.chords.every(function (c) { return typeof c === 'string'; }) ? '' : 'task 應該有 target 和兩個 chords';
+    if (skillId === 'B04') {
+      if (t.mode === 'predict') return isInt(t.from, 0, 127) && isInt(t.to, 0, 127) ? '' : 'task 應該有 from 和 to';
+      if (t.mode === 'compare') return ['same', 'dir', 'where'].indexOf(t.type) >= 0 && isInt(t.layer, 1, 3) && notes(t.first) && notes(t.second) && t.first.length === t.second.length && typeof t.answer === 'string' ? '' : 'task 應該有 type、layer、first、second 和 answer';
+      if (t.mode != null && t.mode !== 'role') return 'task.mode 不是認得的練法';
+      return isInt(t.target, 0, 127) && Array.isArray(t.chords) && t.chords.length === 2 && t.chords.every(function (c) { return typeof c === 'string'; }) ? '' : 'task 應該有 target 和兩個 chords';
+    }
     if (skillId === 'C02') return isInt(t.string, 1, 6) && isInt(t.start, 0, 24) && isInt(t.target, 0, 24) ? '' : 'task 應該有 string、start、target';
     return isInt(t.changeIndex, 0, 2) ? '' : 'task.changeIndex 應該是 0 到 2';
   }
@@ -44,7 +57,8 @@
     if (!isObj(l)) return '不是一筆紀錄';
     if (typeof l.id !== 'string' || !l.id || l.id.length > 200) return 'id 應該是一段文字';
     if (SKILLS.indexOf(l.skillId) < 0) return 'skillId 不是這裡的練習';
-    if (l.level !== 1 && l.level !== 2) return 'level 應該是 1 或 2';
+    var free = l.skillId === 'B04' && isObj(l.task) && (l.task.mode === 'predict' || l.task.mode === 'compare');
+    if (free ? l.level !== 0 : l.level !== 1 && l.level !== 2) return free ? 'B04 的這一步不分難度，level 應該是 0' : 'level 應該是 1 或 2';
     if (typeof l.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(l.at) || isNaN(Date.parse(l.at))) return 'at 應該是 ISO 時間';
     if (typeof l.seconds !== 'number' || !isFinite(l.seconds) || l.seconds < 0) return 'seconds 應該是不小於 0 的數字';
     if (RESULTS.indexOf(l.result) < 0) return 'result 不是認得的結果';
