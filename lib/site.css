@@ -1,25 +1,32 @@
 /* 指彈筆記：整本筆記本共用的外觀。封面、即興 28 天、練習室都先載入這一份。
    這裡只放配色、字、報頭和導覽；各頁自己的版面在 lib/notebook.css（封面、即興 28 天）和 practice/practice.css（練習室）。
-   淺色。顏色一律用這裡的變數，頁面不要另外定顏色。
+   深色（Claude 的配色：暖灰底、米白字、陶土橘）。顏色一律用這裡的變數，頁面不要另外定顏色。
    字級：內文 16px，輔助資訊最小 14px（即興 28 天的指板、伴奏列標籤例外，最小 12px）。可以按的東西至少 44×44。 */
 :root{
-  --paper:#F7F8F5; --card:#fff; --ink:#182F2A; --ink-2:#4A5F58; --ink-3:#6B7D76;
-  --line:#DAE3DC; --line-soft:#E7EDE8; --line-2:#B7C7BD; --line-strong:#B7C7BD;
-  --go:#125844; --go-2:#0D4535; --mint:#E3F0E8;
-  --warn:#8A3B1E; --warn-bg:#FBEFE8; --warn-line:#EBCDBD;
-  --root:#C8452C; --ok:#17694B; --ok-bg:#E0F0E7; --ok-line:#B5D8C5;
-  --a:#17694B; --a-bg:#E0F0E7; --b:#855400; --b-bg:#FAEFD5; --c:#34479A; --c-bg:#E5E9F7; --d:#7A4585; --d-bg:#F3E8F5;
-  /* 指板：深色木頭，在淺色頁面上最清楚 */
-  --fb:#3A2C23; --fb-2:#2A201A; --tone:#F3E7CC;
+  color-scheme:dark;
+  /* 底、卡片、字：暖調的深灰和米白，不用純黑和純白 */
+  --paper:#262624; --card:#30302E; --ink:#F0EEE6; --ink-2:#C2C0B6; --ink-3:#A3A096;
+  --line:#403F3B; --line-soft:#3A3936; --line-2:#5E5C55; --line-strong:#5E5C55;
+  /* 陶土橘。--go、--root 是字和框線；整塊填色（上面放白字）用 --fill */
+  --go:#E5906F; --root:#E5906F; --fill:#BC5736; --fill-2:#A3492C; --mint:#40312A;
+  /* 選取中：米色底深色字 */
+  --sel:#E3DFD2; --on-sel:#262624;
+  --warn:#F4A09A; --warn-bg:#432B2A; --warn-line:#6E4441;
+  /* 做完了 */
+  --ok:#E3CFA6; --ok-bg:#3A362D; --ok-line:#645A43;
+  --a:#93BCE3; --a-bg:#2C3846; --a-line:#4A627A; --b:#E8BC72; --b-bg:#42371F; --b-line:#75602F;
+  --c:#BFBBE6; --c-bg:#37364A; --d:#E6A0B7; --d-bg:#452F38;
+  /* 指板：深色木頭 */
+  --fb:#33271F; --fb-2:#211813; --tone:#F3E7CC;
   --r:16px; --gut:16px;
   --serif:"Songti TC","Noto Serif TC","Source Han Serif TC","PMingLiU",Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
   --kit-accent:var(--go); --kit-ink:var(--ink); --kit-ink-2:var(--ink-2); --kit-muted:var(--ink-3);
   --kit-line:var(--line); --kit-line-soft:var(--line-soft); --kit-line-strong:var(--line-2);
-  --kit-card:var(--card); --kit-ink-solid:var(--go); --kit-warn:#9A6200; --kit-radius:var(--r);
+  --kit-card:var(--card); --kit-ink-solid:var(--fill); --kit-warn:var(--b); --kit-err:var(--warn); --kit-radius:var(--r);
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;color-scheme:light}
+html{-webkit-text-size-adjust:100%;color-scheme:dark}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 h1,h2{font-family:var(--serif);font-weight:700;line-height:1.3;text-wrap:balance}
 a{color:var(--go)}
@@ -27,19 +34,21 @@ a,button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:mani
 :focus-visible{outline:3px solid var(--go);outline-offset:3px}
 
 /* 報頭和導覽：三個地方都一樣 */
-.site{padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:var(--card)}
+.site{padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);background:var(--paper)}
 .site-in{max-width:1180px;margin:0 auto;padding:4px var(--gut) 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none;font:700 18px/1 var(--serif)}
 .brand svg{width:28px;height:28px;flex:none}
-.brand .pk{fill:var(--go)} .brand .wv{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
+.brand .pk{fill:var(--fill)} .brand .wv{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
 .site-nav{display:flex;width:100%;justify-content:space-between;gap:4px}
 .site-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--ink-2);text-decoration:none;font-size:15px;white-space:nowrap;border-bottom:3px solid transparent}
 .site-nav a[aria-current]{color:var(--go);font-weight:700;border-color:var(--go)}
 /* 「課程」「單項練習」的標籤：封面、導覽、頁首用同樣的說法 */
 .tier{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink-2);line-height:1.4}
 .tier b{display:inline-block;white-space:nowrap;padding:1px 9px;border-radius:10px;font-size:14px;font-weight:700}
-.tier.course b{background:var(--warn-bg);color:var(--root)}
-.tier.drill b{background:var(--mint);color:var(--go)}
+.tier.course b{background:var(--mint);color:var(--go)}
+.tier.drill b{background:var(--a-bg);color:var(--a)}
+/* 勾選框打勾後是整塊陶土橘 */
+html .kit-check[aria-checked="true"]{background:var(--fill);border-color:var(--fill)}
 @media (max-width:360px){ .site-nav a{font-size:14px} }
 @media (min-width:640px){
   .site-in{flex-wrap:nowrap;padding-top:0;min-height:60px}

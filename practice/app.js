@@ -62,9 +62,9 @@
   };
   /* 主視覺：遠山、琴弦和一把木吉他 */
   var SCENE = '<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice">' +
-    '<circle cx="372" cy="70" r="30" fill="#F6D9A8"/>' +
-    '<path d="M0 214l78-70 52 40 74-86 86 92 58-46 132 104v52H0z" fill="#C4DDCE"/>' +
-    '<path d="M0 250l96-52 88 40 96-58 92 50 108-34v104H0z" fill="#A3C9B4"/>' +
+    '<circle cx="372" cy="70" r="30" fill="#D97757"/>' +
+    '<path d="M0 214l78-70 52 40 74-86 86 92 58-46 132 104v52H0z" fill="#57443A"/>' +
+    '<path d="M0 250l96-52 88 40 96-58 92 50 108-34v104H0z" fill="#33291F"/>' +
     '<g transform="translate(226 166) rotate(-28)">' +
       '<rect x="60" y="-9" width="172" height="18" rx="3" fill="#6B4430"/>' +
       '<path d="M228-12h40q8 0 8 7v10q0 7-8 7h-40z" fill="#8A5638"/>' +
